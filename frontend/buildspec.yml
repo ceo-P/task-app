@@ -1,0 +1,26 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+        nodejs: 24
+    commands:
+      - echo "Installing npm packages"
+      - cd $CODEBUILD_SRC_DIR/frontend
+      - npm ci
+
+  build:
+    commands:
+      - echo "Start building frontend packages on $(date)"
+      - cd $CODEBUILD_SRC_DIR/frontend
+      - npm run build
+
+  post_build:
+    commands:
+      - echo "Build completed on $(date)"
+
+  
+artifacts:
+  files:
+    - "**/*"
+  base-directory: frontend/dist

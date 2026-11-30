@@ -1,0 +1,37 @@
+version: 0.2
+env:
+  variables:
+    ECR_NAME: "spa-ecr"
+    CONTAINER_NAME: "spa-ecs"
+
+phases:
+  pre_build:
+    commands:
+      - echo "Logging in to AWS ECR..."
+      - ECR_MAIN_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+      - aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
+      - ECR_IMAGE_URI="${ECR_MAIN_URI}/${ECR_NAME}:latest"
+
+  build:
+    commands:
+      - cd $CODEBUILD_SRC_DIR/backend
+      - echo "Building Docker image"
+      - docker build -t ${ECR_NAME}:latest .
+
+  post_build:
+    commands:
+      - echo "Pushing image to ECR..."
+      - docker tag ${ECR_NAME}:latest ${ECR_IMAGE_URI}
+      - docker push ${ECR_IMAGE_URI}
+      - echo "Completed pushing image to ECR"
+      - echo "Writing imagedefinitions.json..."
+      - printf '[{"name":"%s","imageUri":"%s"}]' ${CONTAINER_NAME} ${ECR_IMAGE_URI} > imagedefinitions.json
+
+
+artifacts:
+  files:
+    - imagedefinitions.json
+  base-directory: backend
+
+
+
